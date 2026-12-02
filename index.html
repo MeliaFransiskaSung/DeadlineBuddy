@@ -36,6 +36,25 @@
       --radius-sm: 12px;
     }
 
+    :root[data-theme="night"] {
+      --sky-bg: #10162F;
+      --sky-bg-soft: #1B2443;
+      --card-bg: #202A49;
+      --accent-blue: #7DD3FC;
+      --accent-blue-dark: #BAE6FD;
+      --accent-blue-soft: #334B72;
+      --text-main: #F8FAFC;
+      --text-muted: #CBD5E1;
+      --text-soft: #AAB8CF;
+      --border-soft: #405276;
+      --lavender-bg: #37305F;
+      --lavender-text: #DDD6FE;
+      --mint-bg: #1E4438;
+      --mint-text: #BBF7D0;
+      --shadow-soft: 0 12px 30px -8px rgba(2, 6, 23, 0.48), 0 4px 12px -4px rgba(125, 211, 252, 0.08);
+      --shadow-hover: 0 16px 34px -8px rgba(2, 6, 23, 0.58), 0 6px 14px -4px rgba(125, 211, 252, 0.12);
+    }
+
     * {
       box-sizing: border-box;
       margin: 0;
@@ -55,6 +74,15 @@
       line-height: 1.5;
       overflow-x: hidden;
       padding-bottom: 48px;
+      transition: background-color 0.35s ease, color 0.35s ease;
+    }
+
+    :root[data-theme="night"] body {
+      background-color: var(--sky-bg);
+      background-image:
+        radial-gradient(circle at 82% 9%, rgba(254, 240, 138, 0.14) 0%, transparent 18%),
+        radial-gradient(circle at 18% 72%, rgba(96, 165, 250, 0.12) 0%, transparent 28%),
+        linear-gradient(180deg, #111936 0%, #18264A 58%, #10162F 100%);
     }
 
     /* Decorative floating sky clouds */
@@ -105,6 +133,101 @@
     @keyframes cloudTravel {
       from { transform: translateX(-20px); }
       to { transform: translateX(calc(100vw + 160px)); }
+    }
+
+    .night-sky {
+      display: none;
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+    }
+
+    :root[data-theme="night"] .night-sky {
+      display: block;
+    }
+
+    .moon {
+      position: absolute;
+      top: 42px;
+      right: 7%;
+      width: 76px;
+      height: 76px;
+      border-radius: 50%;
+      background: #FFF7D6;
+      box-shadow: 0 0 18px rgba(255, 247, 214, 0.95), 0 0 42px rgba(186, 230, 253, 0.55);
+      animation: moonGlow 3.6s ease-in-out infinite;
+    }
+
+    .moon::after {
+      content: '';
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      left: 17px;
+      top: 17px;
+      border-radius: 50%;
+      background: rgba(203, 213, 225, 0.28);
+      box-shadow: 30px 18px 0 2px rgba(203, 213, 225, 0.16), 12px 39px 0 -2px rgba(203, 213, 225, 0.18);
+    }
+
+    .stars {
+      position: absolute;
+      inset: 0;
+      background-image:
+        radial-gradient(circle, #FFF 0 1px, transparent 1.5px),
+        radial-gradient(circle, #BAE6FD 0 1px, transparent 1.5px);
+      background-size: 83px 83px, 127px 127px;
+      background-position: 12px 18px, 48px 62px;
+      opacity: 0.75;
+      animation: starTwinkle 4s ease-in-out infinite;
+    }
+
+    @keyframes moonGlow {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-4px) scale(1.03); }
+    }
+
+    @keyframes starTwinkle {
+      0%, 100% { opacity: 0.55; }
+      50% { opacity: 0.9; }
+    }
+
+    :root[data-theme="night"] .app-header,
+    :root[data-theme="night"] .panel-card,
+    :root[data-theme="night"] .task-card,
+    :root[data-theme="night"] .empty-state,
+    :root[data-theme="night"] .filter-tabs,
+    :root[data-theme="night"] .stat-pill,
+    :root[data-theme="night"] .btn-tool,
+    :root[data-theme="night"] .cd-box {
+      background: rgba(32, 42, 73, 0.94);
+      border-color: var(--border-soft);
+      color: var(--text-main);
+    }
+
+    :root[data-theme="night"] .brand-title h1,
+    :root[data-theme="night"] .brand-title p,
+    :root[data-theme="night"] .section-title,
+    :root[data-theme="night"] .task-name,
+    :root[data-theme="night"] .task-meta,
+    :root[data-theme="night"] .form-group label,
+    :root[data-theme="night"] .cd-val,
+    :root[data-theme="night"] .empty-state h4,
+    :root[data-theme="night"] .notif-status-note {
+      color: var(--text-main);
+    }
+
+    :root[data-theme="night"] .input-control,
+    :root[data-theme="night"] .cat-pill-label,
+    :root[data-theme="night"] .filter-tab {
+      background: #1B2443;
+      color: var(--text-muted);
+      border-color: var(--border-soft);
+    }
+
+    :root[data-theme="night"] .cloud-float {
+      filter: brightness(0.72) saturate(0.8);
+      opacity: 0.28;
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -1020,6 +1143,10 @@
 <body>
   <!-- Cute floating sky clouds background -->
   <div class="sky-decor" aria-hidden="true">
+    <div class="night-sky">
+      <div class="stars"></div>
+      <div class="moon"></div>
+    </div>
     <svg class="cloud-float c1" viewBox="0 0 120 70" fill="none">
       <path d="M26 58H94C104.5 58 113 49.5 113 39C113 29.4 105.8 21.5 96.5 20.2C93.2 9.7 83.4 2 71.8 2C58.6 2 47.7 11.9 46.1 24.7C44.1 23.9 41.9 23.5 39.6 23.5C30.4 23.5 23 30.9 23 40.1C15.8 41.5 10.5 47.9 10.5 55.5C10.5 56.9 17.4 58 26 58Z" fill="white" />
     </svg>
@@ -1108,6 +1235,10 @@
 
         <div class="control-group">
           <span id="notif-status-note" class="notif-status-note">Status pengingat: Menunggu aktivasi</span>
+          <button type="button" id="btn-theme-toggle" class="btn-tool" aria-label="Ganti mode tampilan">
+            <span id="theme-icon">🌙</span>
+            <span id="theme-btn-text">Mode Malam</span>
+          </button>
           <button type="button" id="btn-reset-data" class="btn-tool danger-soft">
             <span>🔄</span>
             <span>Reset Data</span>
@@ -1246,6 +1377,9 @@
       const btnToggleMute = document.getElementById('btn-toggle-mute');
       const muteIcon = document.getElementById('mute-icon');
       const muteBtnText = document.getElementById('mute-btn-text');
+      const btnThemeToggle = document.getElementById('btn-theme-toggle');
+      const themeIcon = document.getElementById('theme-icon');
+      const themeBtnText = document.getElementById('theme-btn-text');
       const btnResetData = document.getElementById('btn-reset-data');
 
       const statActive = document.getElementById('stat-active');
@@ -1258,7 +1392,7 @@
 
       // State
       let tasks = [];
-      let settings = { muted: false };
+      let settings = { muted: false, theme: 'light' };
       let notifiedMap = {};
       let currentFilter = 'all';
       let bannerDismissedSignature = '';
@@ -1333,7 +1467,10 @@
       }
 
       function initData() {
-        settings = storageGet(SETTINGS_KEY, { muted: false });
+        settings = {
+          ...{ muted: false, theme: 'light' },
+          ...storageGet(SETTINGS_KEY, { muted: false, theme: 'light' })
+        };
         notifiedMap = storageGet(NOTIFIED_KEY, {});
 
         let savedTasks = null;
@@ -1466,6 +1603,14 @@
           muteIcon.textContent = '🔊';
           muteBtnText.textContent = 'Matikan/Bisukan Alarm';
         }
+      }
+
+      function applyTheme() {
+        const isNight = settings.theme === 'night';
+        document.documentElement.dataset.theme = isNight ? 'night' : 'light';
+        themeIcon.textContent = isNight ? '☀️' : '🌙';
+        themeBtnText.textContent = isNight ? 'Mode Terang' : 'Mode Malam';
+        btnThemeToggle.setAttribute('aria-pressed', isNight ? 'true' : 'false');
       }
 
       // Browser Notification API
@@ -2056,6 +2201,13 @@
         updateMuteUI();
       });
 
+      btnThemeToggle.addEventListener('click', () => {
+        settings.theme = settings.theme === 'night' ? 'light' : 'night';
+        storageSet(SETTINGS_KEY, settings);
+        applyTheme();
+        showToast(settings.theme === 'night' ? 'Mode malam diaktifkan 🌙' : 'Mode terang diaktifkan ☀️');
+      });
+
       btnDismissBanner.addEventListener('click', () => {
         const nowMs = Date.now();
         const inRange = tasks
@@ -2117,6 +2269,7 @@
 
       // Initialize app
       initData();
+      applyTheme();
       updateMuteUI();
       updateNotificationUI();
       renderTasks();
