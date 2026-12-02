@@ -1,0 +1,2081 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DeadlineBuddy — Penghitung Mundur Deadline Tugas &amp; Ujian</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&family=Quicksand:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --sky-bg: #E0F2FE;
+      --sky-bg-soft: #F0F9FF;
+      --card-bg: #FFFFFF;
+      --accent-blue: #38BDF8;
+      --accent-blue-dark: #0284C7;
+      --accent-blue-soft: #BAE6FD;
+      --text-main: #0F172A;
+      --text-muted: #475569;
+      --text-soft: #64748B;
+      --border-soft: #CBE7FA;
+      --yellow-pastel: #FEF08A;
+      --yellow-bg: #FEF9C3;
+      --yellow-text: #854D0E;
+      --pink-pastel: #FECDD3;
+      --pink-bg: #FFE4E6;
+      --pink-text: #9F1239;
+      --mint-bg: #DCFCE7;
+      --mint-text: #166534;
+      --lavender-bg: #EDE9FE;
+      --lavender-text: #5B21B6;
+      --shadow-soft: 0 10px 28px -6px rgba(14, 116, 144, 0.12), 0 4px 10px -4px rgba(56, 189, 248, 0.12);
+      --shadow-hover: 0 16px 34px -8px rgba(14, 116, 144, 0.18), 0 6px 14px -4px rgba(56, 189, 248, 0.18);
+      --radius-lg: 20px;
+      --radius-md: 16px;
+      --radius-sm: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Nunito', 'Quicksand', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background-color: var(--sky-bg);
+      background-image:
+        radial-gradient(circle at 12% 14%, rgba(255, 255, 255, 0.78) 0%, transparent 28%),
+        radial-gradient(circle at 88% 10%, rgba(255, 255, 255, 0.72) 0%, transparent 26%),
+        radial-gradient(circle at 75% 84%, rgba(186, 230, 253, 0.7) 0%, transparent 34%),
+        linear-gradient(180deg, #E0F2FE 0%, #EDF8FF 55%, #E0F2FE 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+      line-height: 1.5;
+      overflow-x: hidden;
+      padding-bottom: 48px;
+    }
+
+    /* Decorative floating sky clouds */
+    .sky-decor {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .cloud-float {
+      position: absolute;
+      opacity: 0.55;
+      animation: drift 16s ease-in-out infinite;
+    }
+
+    .cloud-float.c1 { top: 24px; left: 4%; width: 110px; animation-delay: 0s; }
+    .cloud-float.c2 { top: 72px; right: 5%; width: 130px; animation-delay: -5s; }
+    .cloud-float.c3 { bottom: 40px; left: 8%; width: 96px; animation-delay: -9s; }
+
+    @keyframes drift {
+      0%, 100% { transform: translateY(0px) translateX(0px); }
+      50% { transform: translateY(-8px) translateX(10px); }
+    }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 24px 18px 0;
+    }
+
+    /* Reminder Banner at Top */
+    .reminder-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      background: linear-gradient(135deg, #FEF08A 0%, #FEF9C3 100%);
+      border: 2px solid #FDE047;
+      border-radius: var(--radius-lg);
+      padding: 14px 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 10px 25px -8px rgba(202, 138, 4, 0.25);
+      color: var(--yellow-text);
+      animation: slideDown 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .reminder-banner.visible {
+      display: flex;
+    }
+
+    .reminder-banner.urgent {
+      background: linear-gradient(135deg, #FECDD3 0%, #FFE4E6 60%, #FEF08A 100%);
+      border-color: #FDA4AF;
+      color: var(--pink-text);
+      box-shadow: 0 10px 25px -8px rgba(225, 29, 72, 0.22);
+    }
+
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .reminder-banner-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .reminder-icon-badge {
+      width: 42px;
+      height: 42px;
+      flex-shrink: 0;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.78);
+      display: grid;
+      place-items: center;
+      font-size: 20px;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.06);
+      animation: wiggle 2.4s ease-in-out infinite;
+    }
+
+    @keyframes wiggle {
+      0%, 100% { transform: rotate(0deg); }
+      15% { transform: rotate(-10deg); }
+      30% { transform: rotate(10deg); }
+      45% { transform: rotate(-6deg); }
+      60% { transform: rotate(0deg); }
+    }
+
+    .reminder-text h3 {
+      font-size: 0.98rem;
+      font-weight: 800;
+      margin-bottom: 2px;
+    }
+
+    .reminder-text p {
+      font-size: 0.87rem;
+      font-weight: 600;
+      opacity: 0.92;
+      word-break: break-word;
+    }
+
+    .reminder-close-btn {
+      border: none;
+      background: rgba(255, 255, 255, 0.72);
+      color: inherit;
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 0.8rem;
+      padding: 7px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+
+    .reminder-close-btn:hover {
+      background: #FFFFFF;
+      transform: translateY(-1px);
+    }
+
+    /* Header */
+    .app-header {
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(10px);
+      border: 2px solid rgba(255, 255, 255, 0.95);
+      border-radius: var(--radius-lg);
+      padding: 20px 24px;
+      box-shadow: var(--shadow-soft);
+      margin-bottom: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-mascot {
+      width: 58px;
+      height: 58px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #38BDF8 0%, #7DD3FC 100%);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 8px 18px -4px rgba(56, 189, 248, 0.5);
+      flex-shrink: 0;
+    }
+
+    .brand-title h1 {
+      font-family: 'Quicksand', 'Nunito', sans-serif;
+      font-size: 1.65rem;
+      font-weight: 700;
+      color: #0C4A6E;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-title p {
+      font-size: 0.92rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .stats-strip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .stat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-size: 0.83rem;
+      font-weight: 800;
+      background: var(--sky-bg-soft);
+      color: var(--accent-blue-dark);
+      border: 1.5px solid var(--border-soft);
+    }
+
+    .stat-pill.warn {
+      background: var(--yellow-bg);
+      color: var(--yellow-text);
+      border-color: var(--yellow-pastel);
+    }
+
+    .stat-pill.danger {
+      background: var(--pink-bg);
+      color: var(--pink-text);
+      border-color: var(--pink-pastel);
+    }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-top: 12px;
+      border-top: 1.5px dashed var(--border-soft);
+    }
+
+    .control-group {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn-tool {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      border: 1.5px solid var(--border-soft);
+      background: #FFFFFF;
+      color: #0C4A6E;
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 700;
+      padding: 8px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease, border-color 0.16s ease;
+    }
+
+    .btn-tool:hover {
+      background: var(--sky-bg-soft);
+      border-color: var(--accent-blue);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(56, 189, 248, 0.18);
+    }
+
+    .btn-tool:active {
+      transform: scale(0.96);
+    }
+
+    .btn-tool.primary {
+      background: var(--accent-blue);
+      border-color: var(--accent-blue);
+      color: #FFFFFF;
+      box-shadow: 0 6px 14px -4px rgba(56, 189, 248, 0.55);
+    }
+
+    .btn-tool.primary:hover {
+      background: var(--accent-blue-dark);
+      border-color: var(--accent-blue-dark);
+    }
+
+    .btn-tool.active-notif {
+      background: var(--mint-bg);
+      border-color: #86EFAC;
+      color: var(--mint-text);
+    }
+
+    .btn-tool.muted {
+      background: #F1F5F9;
+      border-color: #CBD5E1;
+      color: #475569;
+    }
+
+    .btn-tool.danger-soft {
+      color: var(--pink-text);
+      border-color: var(--pink-pastel);
+      background: #FFF5F6;
+    }
+
+    .btn-tool.danger-soft:hover {
+      background: var(--pink-bg);
+      border-color: #FDA4AF;
+    }
+
+    .notif-status-note {
+      font-size: 0.8rem;
+      color: var(--text-soft);
+      font-weight: 700;
+    }
+
+    /* Main Grid */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 370px minmax(0, 1fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    /* Form Card */
+    .panel-card {
+      background: var(--card-bg);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      box-shadow: var(--shadow-soft);
+      border: 2px solid rgba(255, 255, 255, 0.9);
+    }
+
+    .form-card {
+      position: sticky;
+      top: 20px;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-family: 'Quicksand', 'Nunito', sans-serif;
+      font-size: 1.18rem;
+      font-weight: 700;
+      color: #0C4A6E;
+      margin-bottom: 16px;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: #1E293B;
+      margin-bottom: 6px;
+    }
+
+    .input-control {
+      width: 100%;
+      font-family: inherit;
+      font-size: 0.94rem;
+      font-weight: 600;
+      color: var(--text-main);
+      background: var(--sky-bg-soft);
+      border: 2px solid var(--border-soft);
+      border-radius: var(--radius-sm);
+      padding: 10px 13px;
+      outline: none;
+      transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .input-control:focus {
+      background: #FFFFFF;
+      border-color: var(--accent-blue);
+      box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.18);
+    }
+
+    .input-control::placeholder {
+      color: #94A3B8;
+      font-weight: 600;
+    }
+
+    /* Category Radio Pills */
+    .category-pills {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .cat-option input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .cat-pill-label {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 9px 8px;
+      border-radius: var(--radius-sm);
+      border: 2px solid var(--border-soft);
+      background: var(--sky-bg-soft);
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.18s ease;
+      user-select: none;
+    }
+
+    .cat-pill-label:hover {
+      border-color: var(--accent-blue);
+      transform: translateY(-1px);
+    }
+
+    .cat-option input:checked + .cat-pill-label[data-cat="Tugas"] {
+      background: #E0F2FE;
+      border-color: #38BDF8;
+      color: #0369A1;
+      box-shadow: 0 4px 10px rgba(56, 189, 248, 0.22);
+    }
+
+    .cat-option input:checked + .cat-pill-label[data-cat="Ujian"] {
+      background: #EDE9FE;
+      border-color: #A78BFA;
+      color: #5B21B6;
+      box-shadow: 0 4px 10px rgba(167, 139, 250, 0.22);
+    }
+
+    .cat-option input:checked + .cat-pill-label[data-cat="Proyek"] {
+      background: #DCFCE7;
+      border-color: #4ADE80;
+      color: #166534;
+      box-shadow: 0 4px 10px rgba(74, 222, 128, 0.22);
+    }
+
+    .form-error {
+      display: none;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--pink-text);
+      background: var(--pink-bg);
+      border: 1.5px solid var(--pink-pastel);
+      border-radius: 10px;
+      padding: 8px 11px;
+      margin-bottom: 12px;
+    }
+
+    .form-error.visible {
+      display: block;
+    }
+
+    .btn-submit {
+      width: 100%;
+      border: none;
+      background: linear-gradient(135deg, #38BDF8 0%, #0EA5E9 100%);
+      color: #FFFFFF;
+      font-family: inherit;
+      font-size: 0.98rem;
+      font-weight: 800;
+      padding: 13px 18px;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 10px 20px -6px rgba(14, 165, 233, 0.55);
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s ease, filter 0.18s ease;
+    }
+
+    .btn-submit:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 24px -6px rgba(14, 165, 233, 0.6);
+      filter: brightness(1.03);
+    }
+
+    .btn-submit:active {
+      transform: scale(0.95);
+      box-shadow: 0 5px 12px -4px rgba(14, 165, 233, 0.45);
+    }
+
+    .btn-submit.clicked {
+      animation: popSave 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes popSave {
+      0% { transform: scale(0.94); }
+      55% { transform: scale(1.04); }
+      100% { transform: scale(1); }
+    }
+
+    /* Task List Section */
+    .list-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .list-header .section-title {
+      margin-bottom: 0;
+    }
+
+    .filter-tabs {
+      display: inline-flex;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1.5px solid var(--border-soft);
+      border-radius: 999px;
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .filter-tab {
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      padding: 6px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+
+    .filter-tab.active {
+      background: var(--accent-blue);
+      color: #FFFFFF;
+      box-shadow: 0 3px 8px rgba(56, 189, 248, 0.35);
+    }
+
+    .task-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    /* Task Card */
+    .task-card {
+      background: var(--card-bg);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-soft);
+      border: 2px solid rgba(255, 255, 255, 0.95);
+      transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease, border-color 0.2s ease;
+      position: relative;
+      overflow: hidden;
+      animation: cardEnter 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes cardEnter {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .task-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-hover);
+    }
+
+    .task-card.status-safe {
+      border-left: 6px solid var(--accent-blue);
+    }
+
+    .task-card.status-warn {
+      border-left: 6px solid #FACC15;
+      background: linear-gradient(180deg, #FFFFFF 0%, #FEFCE8 100%);
+    }
+
+    .task-card.status-danger {
+      border-left: 6px solid #FB7185;
+      background: linear-gradient(180deg, #FFFFFF 0%, #FFF1F2 100%);
+    }
+
+    .task-card.status-expired {
+      opacity: 0.72;
+      border-left: 6px solid #94A3B8;
+      background: #F8FAFC;
+    }
+
+    .task-card.is-completed {
+      opacity: 0.76;
+      border-left: 6px solid #4ADE80;
+      background: #F8FAFC;
+    }
+
+    .task-card.is-completed .task-name {
+      text-decoration: line-through;
+      color: var(--text-soft);
+    }
+
+    .card-badges {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .cat-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+
+    .cat-Tugas {
+      background: #E0F2FE;
+      color: #0369A1;
+    }
+
+    .cat-Ujian {
+      background: var(--lavender-bg);
+      color: var(--lavender-text);
+    }
+
+    .cat-Proyek {
+      background: var(--mint-bg);
+      color: var(--mint-text);
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.79rem;
+      font-weight: 800;
+    }
+
+    .status-badge.safe {
+      background: #E0F2FE;
+      color: #0284C7;
+      border: 1px solid #BAE6FD;
+    }
+
+    .status-badge.warn {
+      background: var(--yellow-pastel);
+      color: var(--yellow-text);
+      border: 1px solid #FDE047;
+    }
+
+    .status-badge.danger {
+      background: var(--pink-pastel);
+      color: var(--pink-text);
+      border: 1px solid #FDA4AF;
+      animation: softPulse 1.6s ease-in-out infinite;
+    }
+
+    .status-badge.expired {
+      background: #E2E8F0;
+      color: #475569;
+    }
+
+    .status-badge.done {
+      background: var(--mint-bg);
+      color: var(--mint-text);
+    }
+
+    @keyframes softPulse {
+      0%, 100% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(251, 113, 133, 0.45);
+      }
+      50% {
+        transform: scale(1.03);
+        box-shadow: 0 0 0 7px rgba(251, 113, 133, 0);
+      }
+    }
+
+    .card-body {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .task-info {
+      flex: 1 1 240px;
+      min-width: 0;
+    }
+
+    .task-name {
+      font-family: 'Quicksand', 'Nunito', sans-serif;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 4px;
+      word-break: break-word;
+    }
+
+    .task-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 14px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .task-meta span {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    /* Countdown Boxes */
+    .countdown-boxes {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(54px, 1fr));
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    .cd-box {
+      background: var(--sky-bg-soft);
+      border: 1.5px solid var(--border-soft);
+      border-radius: 13px;
+      padding: 7px 6px;
+      text-align: center;
+      min-width: 54px;
+    }
+
+    .status-warn .cd-box {
+      background: rgba(254, 240, 138, 0.35);
+      border-color: #FDE047;
+    }
+
+    .status-danger .cd-box {
+      background: rgba(254, 205, 211, 0.42);
+      border-color: #FDA4AF;
+    }
+
+    .status-expired .cd-box,
+    .is-completed .cd-box {
+      background: #F1F5F9;
+      border-color: #E2E8F0;
+    }
+
+    .cd-val {
+      display: block;
+      font-size: 1.16rem;
+      font-weight: 900;
+      color: #0C4A6E;
+      line-height: 1.15;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .status-danger .cd-val {
+      color: var(--pink-text);
+    }
+
+    .status-warn .cd-val {
+      color: var(--yellow-text);
+    }
+
+    .status-expired .cd-val,
+    .is-completed .cd-val {
+      color: #64748B;
+    }
+
+    .cd-label {
+      display: block;
+      font-size: 0.67rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-soft);
+      margin-top: 2px;
+    }
+
+    .card-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1.5px dashed #E2E8F0;
+    }
+
+    .btn-card {
+      border: 1.5px solid transparent;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 800;
+      padding: 7px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-card:active {
+      transform: scale(0.95);
+    }
+
+    .btn-done {
+      background: var(--mint-bg);
+      color: var(--mint-text);
+      border-color: #BBF7D0;
+    }
+
+    .btn-done:hover {
+      background: #BBF7D0;
+      transform: translateY(-1px);
+    }
+
+    .is-completed .btn-done {
+      background: #E0F2FE;
+      color: #0369A1;
+      border-color: #BAE6FD;
+    }
+
+    .btn-delete {
+      background: #FFF1F2;
+      color: var(--pink-text);
+      border-color: var(--pink-pastel);
+    }
+
+    .btn-delete:hover {
+      background: var(--pink-pastel);
+      transform: translateY(-1px);
+    }
+
+    /* Empty State */
+    .empty-state {
+      background: rgba(255, 255, 255, 0.88);
+      border: 2px dashed var(--accent-blue-soft);
+      border-radius: var(--radius-lg);
+      padding: 40px 24px;
+      text-align: center;
+      color: var(--text-muted);
+    }
+
+    .empty-state h4 {
+      font-family: 'Quicksand', 'Nunito', sans-serif;
+      font-size: 1.12rem;
+      color: #0C4A6E;
+      margin: 12px 0 4px;
+    }
+
+    .empty-state p {
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    /* Toast feedback */
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      z-index: 999;
+      background: #0C4A6E;
+      color: #FFFFFF;
+      padding: 11px 18px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      box-shadow: 0 12px 26px rgba(12, 74, 110, 0.28);
+      opacity: 0;
+      transform: translateY(12px);
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .form-card {
+        position: static;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .container {
+        padding: 14px 12px 0;
+      }
+
+      .app-header {
+        padding: 16px;
+      }
+
+      .brand-title h1 {
+        font-size: 1.4rem;
+      }
+
+      .countdown-boxes {
+        width: 100%;
+        grid-template-columns: repeat(4, 1fr);
+      }
+
+      .cd-box {
+        min-width: 0;
+      }
+
+      .reminder-banner {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .reminder-close-btn {
+        align-self: flex-end;
+      }
+
+      .toast {
+        left: 14px;
+        right: 14px;
+        text-align: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Cute floating sky clouds background -->
+  <div class="sky-decor" aria-hidden="true">
+    <svg class="cloud-float c1" viewBox="0 0 120 70" fill="none">
+      <path d="M26 58H94C104.5 58 113 49.5 113 39C113 29.4 105.8 21.5 96.5 20.2C93.2 9.7 83.4 2 71.8 2C58.6 2 47.7 11.9 46.1 24.7C44.1 23.9 41.9 23.5 39.6 23.5C30.4 23.5 23 30.9 23 40.1C15.8 41.5 10.5 47.9 10.5 55.5C10.5 56.9 17.4 58 26 58Z" fill="white" />
+    </svg>
+    <svg class="cloud-float c2" viewBox="0 0 120 70" fill="none">
+      <path d="M26 58H94C104.5 58 113 49.5 113 39C113 29.4 105.8 21.5 96.5 20.2C93.2 9.7 83.4 2 71.8 2C58.6 2 47.7 11.9 46.1 24.7C44.1 23.9 41.9 23.5 39.6 23.5C30.4 23.5 23 30.9 23 40.1C15.8 41.5 10.5 47.9 10.5 55.5C10.5 56.9 17.4 58 26 58Z" fill="white" />
+    </svg>
+    <svg class="cloud-float c3" viewBox="0 0 120 70" fill="none">
+      <path d="M26 58H94C104.5 58 113 49.5 113 39C113 29.4 105.8 21.5 96.5 20.2C93.2 9.7 83.4 2 71.8 2C58.6 2 47.7 11.9 46.1 24.7C44.1 23.9 41.9 23.5 39.6 23.5C30.4 23.5 23 30.9 23 40.1C15.8 41.5 10.5 47.9 10.5 55.5C10.5 56.9 17.4 58 26 58Z" fill="white" />
+    </svg>
+  </div>
+
+  <canvas id="confetti-canvas"></canvas>
+
+  <div class="container">
+    <!-- Top H-3 / H-2 Cute Reminder Banner -->
+    <div id="reminder-banner" class="reminder-banner" role="alert" aria-live="polite">
+      <div class="reminder-banner-left">
+        <div class="reminder-icon-badge" aria-hidden="true">🔔</div>
+        <div class="reminder-text">
+          <h3 id="banner-title">Pengingat Deadline H-3 / H-2! ✨</h3>
+          <p id="banner-desc"></p>
+        </div>
+      </div>
+      <button type="button" id="btn-dismiss-banner" class="reminder-close-btn">Mengerti ✓</button>
+    </div>
+
+    <!-- Header -->
+    <header class="app-header">
+      <div class="header-top">
+        <div class="brand">
+          <div class="brand-mascot" aria-hidden="true">
+            <!-- Cute Cloud + Pencil/Star SVG Mascot -->
+            <svg width="38" height="38" viewBox="0 0 48 48" fill="none">
+              <path d="M12 35H36C40.4 35 44 31.4 44 27C44 22.9 40.9 19.5 36.9 19.1C35.4 13.9 30.6 10 25 10C18.8 10 13.7 14.6 12.9 20.6C8.9 21.2 6 24.7 6 28.8C6 32.2 8.7 35 12 35Z" fill="#FFFFFF" />
+              <circle cx="20" cy="24" r="1.8" fill="#0C4A6E" />
+              <circle cx="30" cy="24" r="1.8" fill="#0C4A6E" />
+              <path d="M22.5 27.5C23.6 28.8 26.4 28.8 27.5 27.5" stroke="#0C4A6E" stroke-width="2" stroke-linecap="round" />
+              <circle cx="17.5" cy="26.5" r="1.7" fill="#FECDD3" />
+              <circle cx="32.5" cy="26.5" r="1.7" fill="#FECDD3" />
+              <path d="M38 7L39.3 10.2L42.5 11.5L39.3 12.8L38 16L36.7 12.8L33.5 11.5L36.7 10.2L38 7Z" fill="#FEF08A" />
+            </svg>
+          </div>
+          <div class="brand-title">
+            <h1>DeadlineBuddy <span aria-hidden="true">☁️✨</span></h1>
+            <p>Penghitung Mundur Deadline Tugas &amp; Ujian khusus pelajar &amp; mahasiswa</p>
+          </div>
+        </div>
+
+        <div class="stats-strip" id="stats-strip">
+          <span class="stat-pill" id="stat-active">📚 0 Aktif</span>
+          <span class="stat-pill warn" id="stat-soon">✨ 0 H-3/H-2</span>
+          <span class="stat-pill danger" id="stat-urgent">🚨 0 Darurat</span>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <div class="control-group">
+          <button type="button" id="btn-enable-notif" class="btn-tool primary">
+            <span>🔔</span>
+            <span id="notif-btn-text">Aktifkan Pengingat</span>
+          </button>
+          <button type="button" id="btn-test-alarm" class="btn-tool">
+            <span>🎵</span>
+            <span>Tes Suara Alarm</span>
+          </button>
+          <button type="button" id="btn-toggle-mute" class="btn-tool">
+            <span id="mute-icon">🔊</span>
+            <span id="mute-btn-text">Matikan/Bisukan Alarm</span>
+          </button>
+        </div>
+
+        <div class="control-group">
+          <span id="notif-status-note" class="notif-status-note">Status pengingat: Menunggu aktivasi</span>
+          <button type="button" id="btn-reset-data" class="btn-tool danger-soft">
+            <span>🔄</span>
+            <span>Reset Data</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Layout -->
+    <main class="main-grid">
+      <!-- Left: Add Task Form -->
+      <section class="panel-card form-card" aria-labelledby="form-heading">
+        <h2 class="section-title" id="form-heading">
+          <span>✏️</span>
+          <span>Tambah Tugas / Ujian</span>
+        </h2>
+
+        <form id="task-form" novalidate>
+          <div class="form-group">
+            <label for="task-name">Nama Tugas / Ujian</label>
+            <input
+              type="text"
+              id="task-name"
+              class="input-control"
+              placeholder="Contoh: LAPORAN PRAKTIKUM CLOUD COMPUTING"
+              maxlength="100"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="task-subject">Mata Kuliah / Pelajaran</label>
+            <input
+              type="text"
+              id="task-subject"
+              class="input-control"
+              placeholder="Contoh: CLOUD COMPUTING"
+              maxlength="80"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label>Kategori</label>
+            <div class="category-pills">
+              <label class="cat-option">
+                <input type="radio" name="task-category" value="Tugas" checked />
+                <span class="cat-pill-label" data-cat="Tugas">📝 Tugas</span>
+              </label>
+              <label class="cat-option">
+                <input type="radio" name="task-category" value="Ujian" />
+                <span class="cat-pill-label" data-cat="Ujian">📖 Ujian</span>
+              </label>
+              <label class="cat-option">
+                <input type="radio" name="task-category" value="Proyek" />
+                <span class="cat-pill-label" data-cat="Proyek">🚀 Proyek</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="task-deadline">Tanggal &amp; Jam Deadline</label>
+            <input
+              type="datetime-local"
+              id="task-deadline"
+              class="input-control"
+              required
+            />
+          </div>
+
+          <div id="form-error" class="form-error" role="alert"></div>
+
+          <button type="submit" id="btn-save-task" class="btn-submit">
+            <span>💾</span>
+            <span>Simpan Tugas</span>
+          </button>
+        </form>
+      </section>
+
+      <!-- Right: Countdown Cards List -->
+      <section aria-labelledby="list-heading">
+        <div class="list-header">
+          <h2 class="section-title" id="list-heading">
+            <span>⏰</span>
+            <span>Daftar Countdown Deadline</span>
+          </h2>
+
+          <div class="filter-tabs" role="tablist" aria-label="Filter tugas">
+            <button type="button" class="filter-tab active" data-filter="all">Semua</button>
+            <button type="button" class="filter-tab" data-filter="active">Aktif</button>
+            <button type="button" class="filter-tab" data-filter="completed">Selesai</button>
+          </div>
+        </div>
+
+        <div id="task-list" class="task-grid"></div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'deadlinebuddy_tasks_v1';
+      const SETTINGS_KEY = 'deadlinebuddy_settings_v1';
+      const NOTIFIED_KEY = 'deadlinebuddy_notified_v1';
+
+      const ONE_SECOND = 1000;
+      const ONE_MINUTE = 60 * ONE_SECOND;
+      const ONE_HOUR = 60 * ONE_MINUTE;
+      const ONE_DAY = 24 * ONE_HOUR;
+      const THREE_DAYS = 3 * ONE_DAY;
+
+      // DOM elements
+      const taskForm = document.getElementById('task-form');
+      const inputName = document.getElementById('task-name');
+      const inputSubject = document.getElementById('task-subject');
+      const inputDeadline = document.getElementById('task-deadline');
+      const formError = document.getElementById('form-error');
+      const btnSaveTask = document.getElementById('btn-save-task');
+
+      const taskListEl = document.getElementById('task-list');
+      const filterTabs = document.querySelectorAll('.filter-tab');
+
+      const reminderBanner = document.getElementById('reminder-banner');
+      const bannerTitle = document.getElementById('banner-title');
+      const bannerDesc = document.getElementById('banner-desc');
+      const btnDismissBanner = document.getElementById('btn-dismiss-banner');
+
+      const btnEnableNotif = document.getElementById('btn-enable-notif');
+      const notifBtnText = document.getElementById('notif-btn-text');
+      const notifStatusNote = document.getElementById('notif-status-note');
+      const btnTestAlarm = document.getElementById('btn-test-alarm');
+      const btnToggleMute = document.getElementById('btn-toggle-mute');
+      const muteIcon = document.getElementById('mute-icon');
+      const muteBtnText = document.getElementById('mute-btn-text');
+      const btnResetData = document.getElementById('btn-reset-data');
+
+      const statActive = document.getElementById('stat-active');
+      const statSoon = document.getElementById('stat-soon');
+      const statUrgent = document.getElementById('stat-urgent');
+      const toastEl = document.getElementById('toast');
+
+      const confettiCanvas = document.getElementById('confetti-canvas');
+      const confettiCtx = confettiCanvas.getContext('2d');
+
+      // State
+      let tasks = [];
+      let settings = { muted: false };
+      let notifiedMap = {};
+      let currentFilter = 'all';
+      let bannerDismissedSignature = '';
+      let audioCtx = null;
+      let activeAlarmNodes = [];
+      let toastTimer = null;
+
+      // Safe localStorage helpers
+      function storageGet(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch (err) {
+          return fallback;
+        }
+      }
+
+      function storageSet(key, value) {
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
+        } catch (err) {
+          // Ignore storage quota / privacy mode errors gracefully
+        }
+      }
+
+      function generateId() {
+        return 'task_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+      }
+
+      function toLocalDatetimeInputValue(date) {
+        const pad = (n) => String(n).padStart(2, '0');
+        return (
+          date.getFullYear() +
+          '-' +
+          pad(date.getMonth() + 1) +
+          '-' +
+          pad(date.getDate()) +
+          'T' +
+          pad(date.getHours()) +
+          ':' +
+          pad(date.getMinutes())
+        );
+      }
+
+      function createSampleTasks() {
+        const now = Date.now();
+        // 1) H-2 sample task (~2 days + 3 hours from now)
+        const h2Date = new Date(now + 2 * ONE_DAY + 3 * ONE_HOUR);
+        // 2) H-7 sample task (7 days + 5 hours from now)
+        const h7Date = new Date(now + 7 * ONE_DAY + 5 * ONE_HOUR);
+
+        return [
+          {
+            id: generateId(),
+            name: 'LAPORAN PRAKTIKUM CLOUD COMPUTING',
+            subject: 'Cloud Computing',
+            category: 'Tugas',
+            deadline: h2Date.toISOString(),
+            completed: false,
+            createdAt: now - 10000
+          },
+          {
+            id: generateId(),
+            name: 'UTS TEORI CLOUD COMPUTING',
+            subject: 'Teori Cloud Computing',
+            category: 'Ujian',
+            deadline: h7Date.toISOString(),
+            completed: false,
+            createdAt: now - 5000
+          }
+        ];
+      }
+
+      function initData() {
+        settings = storageGet(SETTINGS_KEY, { muted: false });
+        notifiedMap = storageGet(NOTIFIED_KEY, {});
+
+        let savedTasks = null;
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw !== null) {
+            savedTasks = JSON.parse(raw);
+          }
+        } catch (err) {
+          savedTasks = null;
+        }
+
+        if (Array.isArray(savedTasks)) {
+          tasks = savedTasks;
+          let migrated = false;
+          tasks.forEach((task) => {
+            if (task.name === 'Makalah Bahasa Indonesia') {
+              task.name = 'LAPORAN PRAKTIKUM CLOUD COMPUTING';
+              task.subject = 'Cloud Computing';
+              migrated = true;
+            }
+            if (task.name === 'Ujian Tengah Semester Kalkulus') {
+              task.name = 'UTS TEORI CLOUD COMPUTING';
+              task.subject = 'Teori Cloud Computing';
+              migrated = true;
+            }
+            if (task.name === 'UTS TEORI CLODE COMPUTING') {
+              task.name = 'UTS TEORI CLOUD COMPUTING';
+              migrated = true;
+            }
+          });
+          if (migrated) {
+            storageSet(STORAGE_KEY, tasks);
+          }
+        } else {
+          tasks = createSampleTasks();
+          storageSet(STORAGE_KEY, tasks);
+        }
+
+        // Default datetime-local input to tomorrow 23:59
+        const tomorrow = new Date(Date.now() + ONE_DAY);
+        tomorrow.setHours(23, 59, 0, 0);
+        inputDeadline.value = toLocalDatetimeInputValue(tomorrow);
+      }
+
+      function saveTasks() {
+        storageSet(STORAGE_KEY, tasks);
+      }
+
+      function showToast(message) {
+        toastEl.textContent = message;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.remove('show');
+        }, 2800);
+      }
+
+      // Web Audio API: Soft Chime Alarm (no external MP3)
+      function getAudioContext() {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return null;
+        if (!audioCtx) {
+          audioCtx = new AudioContextClass();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function stopAlarmSound() {
+        activeAlarmNodes.forEach(({ osc, gain }) => {
+          try {
+            gain.gain.cancelScheduledValues(0);
+            gain.gain.setValueAtTime(0.0001, audioCtx ? audioCtx.currentTime : 0);
+            osc.stop();
+          } catch (err) {
+            // Already stopped
+          }
+        });
+        activeAlarmNodes = [];
+      }
+
+      function playSoftChime(forcePlay = false) {
+        if (settings.muted && !forcePlay) return;
+        const ctx = getAudioContext();
+        if (!ctx) return;
+
+        stopAlarmSound();
+
+        // Gentle pastel bell arpeggio: C5 - E5 - G5 - C6
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        const now = ctx.currentTime;
+
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+
+          osc.type = idx === notes.length - 1 ? 'sine' : 'triangle';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.17);
+
+          const startTime = now + idx * 0.17;
+          const duration = idx === notes.length - 1 ? 1.15 : 0.65;
+
+          gain.gain.setValueAtTime(0.0001, startTime);
+          gain.gain.exponentialRampToValueAtTime(0.11, startTime + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+
+          osc.start(startTime);
+          osc.stop(startTime + duration + 0.05);
+
+          activeAlarmNodes.push({ osc, gain });
+          osc.onended = () => {
+            activeAlarmNodes = activeAlarmNodes.filter((n) => n.osc !== osc);
+          };
+        });
+      }
+
+      function updateMuteUI() {
+        if (settings.muted) {
+          btnToggleMute.classList.add('muted');
+          muteIcon.textContent = '🔕';
+          muteBtnText.textContent = 'Alarm Dibisukan (Nyalakan)';
+        } else {
+          btnToggleMute.classList.remove('muted');
+          muteIcon.textContent = '🔊';
+          muteBtnText.textContent = 'Matikan/Bisukan Alarm';
+        }
+      }
+
+      // Browser Notification API
+      function updateNotificationUI() {
+        if (!('Notification' in window)) {
+          notifBtnText.textContent = 'Notifikasi Tidak Didukung';
+          notifStatusNote.textContent = 'Browser ini tidak mendukung Notification API';
+          btnEnableNotif.classList.remove('primary', 'active-notif');
+          return;
+        }
+
+        const perm = Notification.permission;
+        if (perm === 'granted') {
+          notifBtnText.textContent = 'Pengingat Aktif ✓';
+          notifStatusNote.textContent = 'Status pengingat: Notifikasi browser aktif';
+          btnEnableNotif.classList.remove('primary');
+          btnEnableNotif.classList.add('active-notif');
+        } else if (perm === 'denied') {
+          notifBtnText.textContent = 'Izin Notifikasi Diblokir';
+          notifStatusNote.textContent = 'Status pengingat: Diblokir di pengaturan browser (banner & suara tetap jalan)';
+          btnEnableNotif.classList.remove('active-notif');
+          btnEnableNotif.classList.add('primary');
+        } else {
+          notifBtnText.textContent = 'Aktifkan Pengingat';
+          notifStatusNote.textContent = 'Status pengingat: Klik untuk izinkan notifikasi';
+          btnEnableNotif.classList.remove('active-notif');
+          btnEnableNotif.classList.add('primary');
+        }
+      }
+
+      async function requestNotificationPermission() {
+        getAudioContext();
+
+        if (!('Notification' in window)) {
+          showToast('Browser tidak mendukung Notifikasi, tapi banner & alarm suara tetap aktif! 🔔');
+          return;
+        }
+
+        if (Notification.permission === 'granted') {
+          showToast('Pengingat sudah aktif! Mengecek tugas H-3 / H-2... ✨');
+          evaluateReminders(true);
+          return;
+        }
+
+        if (Notification.permission === 'denied') {
+          showToast('Notifikasi diblokir browser. Izinkan lewat ikon gembok di address bar ya! 🔒');
+          updateNotificationUI();
+          return;
+        }
+
+        try {
+          const result = await Notification.requestPermission();
+          updateNotificationUI();
+          if (result === 'granted') {
+            showToast('Yeay! Pengingat DeadlineBuddy aktif 🔔✨');
+            playSoftChime();
+            evaluateReminders(true);
+          } else {
+            showToast('Izin notifikasi belum diberikan. Banner & suara alarm tetap aktif!');
+          }
+        } catch (err) {
+          updateNotificationUI();
+          showToast('Tidak dapat meminta izin notifikasi di konteks ini.');
+        }
+      }
+
+      function sendBrowserNotification(task, statusInfo) {
+        if (!('Notification' in window) || Notification.permission !== 'granted') return;
+        try {
+          const notif = new Notification('DeadlineBuddy: ' + statusInfo.notifHeading, {
+            body: `${task.name} (${task.subject}) — ${statusInfo.notifDetail}`
+          });
+          notif.onclick = () => {
+            window.focus();
+            notif.close();
+          };
+        } catch (err) {
+          // Ignore environments that block Notification constructor (e.g. strict file://)
+        }
+      }
+
+      // Status & Countdown calculation
+      function getStatusInfo(task, nowMs) {
+        const deadlineMs = new Date(task.deadline).getTime();
+        const diffMs = deadlineMs - nowMs;
+
+        if (task.completed) {
+          return {
+            key: 'done',
+            cardClass: 'is-completed',
+            badgeClass: 'done',
+            label: 'Selesai ✓',
+            diffMs,
+            isReminderRange: false,
+            notifHeading: '',
+            notifDetail: ''
+          };
+        }
+
+        if (diffMs <= 0) {
+          return {
+            key: 'expired',
+            cardClass: 'status-expired',
+            badgeClass: 'expired',
+            label: 'Waktu Habis',
+            diffMs: 0,
+            isReminderRange: false,
+            notifHeading: '',
+            notifDetail: ''
+          };
+        }
+
+        if (diffMs <= ONE_DAY) {
+          const hrsLeft = Math.max(1, Math.ceil(diffMs / ONE_HOUR));
+          return {
+            key: 'danger',
+            cardClass: 'status-danger',
+            badgeClass: 'danger',
+            label: 'Mepet Deadline! 🚨',
+            diffMs,
+            isReminderRange: true,
+            notifHeading: 'Mepet Deadline! 🚨',
+            notifDetail: `Sisa sekitar ${hrsLeft} jam lagi!`
+          };
+        }
+
+        if (diffMs <= THREE_DAYS) {
+          const daysLeft = Math.ceil(diffMs / ONE_DAY);
+          return {
+            key: 'warn',
+            cardClass: 'status-warn',
+            badgeClass: 'warn',
+            label: 'H-3! Mulai Cicil Yuk ✨',
+            diffMs,
+            isReminderRange: true,
+            notifHeading: `Pengingat H-${daysLeft}! ✨`,
+            notifDetail: `Tinggal ${daysLeft} hari lagi menuju deadline.`
+          };
+        }
+
+        return {
+          key: 'safe',
+          cardClass: 'status-safe',
+          badgeClass: 'safe',
+          label: 'Aman ☁️',
+          diffMs,
+          isReminderRange: false,
+          notifHeading: '',
+          notifDetail: ''
+        };
+      }
+
+      function splitCountdown(diffMs) {
+        if (diffMs <= 0) {
+          return { days: '00', hours: '00', minutes: '00', seconds: '00' };
+        }
+        const totalSeconds = Math.floor(diffMs / 1000);
+        const days = Math.floor(totalSeconds / 86400);
+        const hours = Math.floor((totalSeconds % 86400) / 3600);
+        const minutes = Math.floor((totalSeconds % 3600) / 60);
+        const seconds = totalSeconds % 60;
+        return {
+          days: String(days).padStart(2, '0'),
+          hours: String(hours).padStart(2, '0'),
+          minutes: String(minutes).padStart(2, '0'),
+          seconds: String(seconds).padStart(2, '0')
+        };
+      }
+
+      function formatIndonesianDate(isoString) {
+        const date = new Date(isoString);
+        try {
+          return date.toLocaleString('id-ID', {
+            weekday: 'short',
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit'
+          });
+        } catch (err) {
+          return date.toString();
+        }
+      }
+
+      function getCategoryEmoji(category) {
+        if (category === 'Ujian') return '📖';
+        if (category === 'Proyek') return '🚀';
+        return '📝';
+      }
+
+      // Sorting: closest deadline to farthest; completed tasks at the bottom
+      function getSortedTasks() {
+        return [...tasks].sort((a, b) => {
+          if (a.completed !== b.completed) {
+            return a.completed ? 1 : -1;
+          }
+          return new Date(a.deadline).getTime() - new Date(b.deadline).getTime();
+        });
+      }
+
+      // Reminder Banner + Alarm + Browser Notification Evaluator
+      function evaluateReminders(forceNotifyAllInRange = false) {
+        const nowMs = Date.now();
+        const inRangeItems = [];
+        let hasUrgent = false;
+        let triggeredNewAlert = false;
+
+        tasks.forEach((task) => {
+          const status = getStatusInfo(task, nowMs);
+          if (status.isReminderRange) {
+            inRangeItems.push({ task, status });
+            if (status.key === 'danger') hasUrgent = true;
+
+            const notifyTier = status.key; // 'warn' or 'danger'
+            const prevTier = notifiedMap[task.id];
+
+            if (forceNotifyAllInRange || prevTier !== notifyTier) {
+              notifiedMap[task.id] = notifyTier;
+              triggeredNewAlert = true;
+              sendBrowserNotification(task, status);
+            }
+          }
+        });
+
+        if (triggeredNewAlert) {
+          storageSet(NOTIFIED_KEY, notifiedMap);
+          playSoftChime(false);
+        }
+
+        // Update Top Cute Reminder Banner
+        if (inRangeItems.length === 0) {
+          reminderBanner.classList.remove('visible', 'urgent');
+          bannerDismissedSignature = '';
+          return;
+        }
+
+        inRangeItems.sort(
+          (a, b) => new Date(a.task.deadline).getTime() - new Date(b.task.deadline).getTime()
+        );
+
+        const signature = inRangeItems
+          .map((item) => item.task.id + ':' + item.status.key)
+          .join('|');
+
+        if (bannerDismissedSignature === signature) {
+          reminderBanner.classList.remove('visible');
+          return;
+        }
+
+        const namesPreview = inRangeItems
+          .slice(0, 3)
+          .map((item) => {
+            const daysCeil = Math.ceil(item.status.diffMs / ONE_DAY);
+            const tag = item.status.key === 'danger' ? '≤ 24 jam' : `H-${daysCeil}`;
+            return `${item.task.name} (${tag})`;
+          })
+          .join(', ');
+
+        const extraCount = inRangeItems.length > 3 ? ` dan ${inRangeItems.length - 3} lainnya` : '';
+
+        bannerTitle.textContent = hasUrgent
+          ? 'Ada Deadline Mepet & H-3/H-2 Nih! 🚨✨'
+          : 'Pengingat Manis H-3 / H-2! Mulai Cicil Yuk ✨';
+        bannerDesc.textContent = `Jangan lupa selesaikan: ${namesPreview}${extraCount}. Semangat ya!`;
+
+        reminderBanner.classList.toggle('urgent', hasUrgent);
+        reminderBanner.classList.add('visible');
+      }
+
+      function computeAllStatusSignature(nowMs) {
+        return getSortedTasks()
+          .map((t) => t.id + ':' + getStatusInfo(t, nowMs).key)
+          .join('|');
+      }
+
+      // Render task cards safely (without injecting raw HTML for user strings)
+      function renderTasks() {
+        const nowMs = Date.now();
+        const sorted = getSortedTasks();
+        lastRenderedStatuses = computeAllStatusSignature(nowMs);
+
+        // Update stats
+        let activeCount = 0;
+        let soonCount = 0;
+        let urgentCount = 0;
+        sorted.forEach((task) => {
+          const st = getStatusInfo(task, nowMs);
+          if (!task.completed) {
+            activeCount++;
+            if (st.key === 'warn') soonCount++;
+            if (st.key === 'danger') urgentCount++;
+          }
+        });
+
+        statActive.textContent = `📚 ${activeCount} Aktif`;
+        statSoon.textContent = `✨ ${soonCount} H-3/H-2`;
+        statUrgent.textContent = `🚨 ${urgentCount} Darurat`;
+
+        const filtered = sorted.filter((task) => {
+          if (currentFilter === 'active') return !task.completed;
+          if (currentFilter === 'completed') return task.completed;
+          return true;
+        });
+
+        taskListEl.innerHTML = '';
+
+        if (filtered.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'empty-state';
+          empty.innerHTML = `
+            <svg width="74" height="52" viewBox="0 0 80 56" fill="none" aria-hidden="true">
+              <path d="M18 46H62C68.6 46 74 40.6 74 34C74 28 69.5 23 63.6 22.2C61.5 14.5 54.5 9 46.2 9C36.9 9 29.2 15.9 28 24.9C22.4 25.8 18 30.7 18 36.6C18 41.8 22.2 46 27.4 46" fill="#E0F2FE" stroke="#7DD3FC" stroke-width="2.5" stroke-linecap="round"/>
+              <path d="M34 29C35.2 30.2 37.2 30.2 38.4 29" stroke="#0284C7" stroke-width="2.2" stroke-linecap="round"/>
+              <path d="M46 29C47.2 30.2 49.2 30.2 50.4 29" stroke="#0284C7" stroke-width="2.2" stroke-linecap="round"/>
+              <path d="M40 34C41.2 35.3 43.2 35.3 44.4 34" stroke="#0284C7" stroke-width="2.2" stroke-linecap="round"/>
+            </svg>
+            <h4>Belum ada daftar di sini! ☁️</h4>
+            <p>${currentFilter === 'completed' ? 'Belum ada tugas yang ditandai selesai.' : 'Tambahkan tugas atau ujian baru lewat form agar countdown langsung berjalan ✨'}</p>
+          `;
+          taskListEl.appendChild(empty);
+          return;
+        }
+
+        const fragment = document.createDocumentFragment();
+
+        filtered.forEach((task) => {
+          const status = getStatusInfo(task, nowMs);
+          const cd = splitCountdown(status.diffMs);
+
+          const card = document.createElement('article');
+          card.className = `task-card ${status.cardClass}`;
+          card.dataset.taskId = task.id;
+
+          // Top badges
+          const badgesRow = document.createElement('div');
+          badgesRow.className = 'card-badges';
+
+          const catBadge = document.createElement('span');
+          catBadge.className = `cat-badge cat-${task.category}`;
+          catBadge.textContent = `${getCategoryEmoji(task.category)} ${task.category}`;
+
+          const statusBadge = document.createElement('span');
+          statusBadge.className = `status-badge ${status.badgeClass}`;
+          statusBadge.textContent = status.label;
+
+          badgesRow.append(catBadge, statusBadge);
+
+          // Card body: info + countdown
+          const bodyRow = document.createElement('div');
+          bodyRow.className = 'card-body';
+
+          const infoDiv = document.createElement('div');
+          infoDiv.className = 'task-info';
+
+          const nameEl = document.createElement('h3');
+          nameEl.className = 'task-name';
+          nameEl.textContent = task.name;
+
+          const metaEl = document.createElement('div');
+          metaEl.className = 'task-meta';
+
+          const subjectSpan = document.createElement('span');
+          subjectSpan.textContent = `📘 ${task.subject}`;
+
+          const dateSpan = document.createElement('span');
+          dateSpan.textContent = `📅 ${formatIndonesianDate(task.deadline)}`;
+
+          metaEl.append(subjectSpan, dateSpan);
+          infoDiv.append(nameEl, metaEl);
+
+          const cdGrid = document.createElement('div');
+          cdGrid.className = 'countdown-boxes';
+          cdGrid.innerHTML = `
+            <div class="cd-box"><span class="cd-val" data-unit="days">${cd.days}</span><span class="cd-label">Hari</span></div>
+            <div class="cd-box"><span class="cd-val" data-unit="hours">${cd.hours}</span><span class="cd-label">Jam</span></div>
+            <div class="cd-box"><span class="cd-val" data-unit="minutes">${cd.minutes}</span><span class="cd-label">Menit</span></div>
+            <div class="cd-box"><span class="cd-val" data-unit="seconds">${cd.seconds}</span><span class="cd-label">Detik</span></div>
+          `;
+
+          bodyRow.append(infoDiv, cdGrid);
+
+          // Card actions
+          const actionsRow = document.createElement('div');
+          actionsRow.className = 'card-actions';
+
+          const btnDone = document.createElement('button');
+          btnDone.type = 'button';
+          btnDone.className = 'btn-card btn-done';
+          btnDone.textContent = task.completed ? 'Aktifkan Lagi ↩' : 'Selesai ✓';
+          btnDone.addEventListener('click', (e) => toggleComplete(task.id, e.currentTarget));
+
+          const btnDel = document.createElement('button');
+          btnDel.type = 'button';
+          btnDel.className = 'btn-card btn-delete';
+          btnDel.textContent = '🗑️ Hapus';
+          btnDel.addEventListener('click', () => deleteTask(task.id));
+
+          actionsRow.append(btnDone, btnDel);
+          card.append(badgesRow, bodyRow, actionsRow);
+          fragment.appendChild(card);
+        });
+
+        taskListEl.appendChild(fragment);
+      }
+
+      // Lightweight Canvas Confetti Burst
+      let confettiParticles = [];
+      let confettiAnimating = false;
+
+      function resizeConfettiCanvas() {
+        confettiCanvas.width = window.innerWidth;
+        confettiCanvas.height = window.innerHeight;
+      }
+
+      function launchConfetti(originEl) {
+        resizeConfettiCanvas();
+        const rect = originEl ? originEl.getBoundingClientRect() : null;
+        const originX = rect ? rect.left + rect.width / 2 : window.innerWidth / 2;
+        const originY = rect ? rect.top + rect.height / 2 : window.innerHeight / 3;
+
+        const colors = ['#38BDF8', '#FEF08A', '#FECDD3', '#4ADE80', '#A78BFA', '#FB923C'];
+        for (let i = 0; i < 48; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 3 + Math.random() * 6.5;
+          confettiParticles.push({
+            x: originX,
+            y: originY,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 3.5,
+            size: 5 + Math.random() * 5,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            rotation: Math.random() * 360,
+            rotSpeed: (Math.random() - 0.5) * 12,
+            life: 1
+          });
+        }
+
+        if (!confettiAnimating) {
+          confettiAnimating = true;
+          requestAnimationFrame(stepConfetti);
+        }
+      }
+
+      function stepConfetti() {
+        confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+
+        confettiParticles = confettiParticles.filter((p) => p.life > 0.02);
+        confettiParticles.forEach((p) => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.18; // gravity
+          p.vx *= 0.985;
+          p.rotation += p.rotSpeed;
+          p.life -= 0.017;
+
+          confettiCtx.save();
+          confettiCtx.globalAlpha = Math.max(0, p.life);
+          confettiCtx.translate(p.x, p.y);
+          confettiCtx.rotate((p.rotation * Math.PI) / 180);
+          confettiCtx.fillStyle = p.color;
+          confettiCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+          confettiCtx.restore();
+        });
+
+        if (confettiParticles.length > 0) {
+          requestAnimationFrame(stepConfetti);
+        } else {
+          confettiAnimating = false;
+          confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        }
+      }
+
+      // CRUD actions
+      function toggleComplete(taskId, btnEl) {
+        const target = tasks.find((t) => t.id === taskId);
+        if (!target) return;
+
+        target.completed = !target.completed;
+        saveTasks();
+
+        if (target.completed) {
+          launchConfetti(btnEl);
+          showToast(`Keren! "${target.name}" selesai 🎉`);
+        } else {
+          showToast(`"${target.name}" diaktifkan kembali ✨`);
+        }
+
+        renderTasks();
+        evaluateReminders(false);
+      }
+
+      function deleteTask(taskId) {
+        const target = tasks.find((t) => t.id === taskId);
+        tasks = tasks.filter((t) => t.id !== taskId);
+        delete notifiedMap[taskId];
+        saveTasks();
+        storageSet(NOTIFIED_KEY, notifiedMap);
+        renderTasks();
+        evaluateReminders(false);
+        if (target) {
+          showToast(`"${target.name}" dihapus dari daftar 🗑️`);
+        }
+      }
+
+      // Event Listeners
+      taskForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        getAudioContext();
+
+        const name = inputName.value.trim();
+        const subject = inputSubject.value.trim();
+        const deadlineRaw = inputDeadline.value;
+        const categoryEl = taskForm.querySelector('input[name="task-category"]:checked');
+        const category = categoryEl ? categoryEl.value : 'Tugas';
+
+        if (!name || !subject || !deadlineRaw) {
+          formError.textContent = 'Mohon lengkapi nama tugas, mata kuliah/pelajaran, dan tanggal deadline ya!';
+          formError.classList.add('visible');
+          return;
+        }
+
+        const deadlineDate = new Date(deadlineRaw);
+        if (Number.isNaN(deadlineDate.getTime())) {
+          formError.textContent = 'Format tanggal & jam deadline tidak valid.';
+          formError.classList.add('visible');
+          return;
+        }
+
+        formError.classList.remove('visible');
+
+        const newTask = {
+          id: generateId(),
+          name,
+          subject,
+          category,
+          deadline: deadlineDate.toISOString(),
+          completed: false,
+          createdAt: Date.now()
+        };
+
+        tasks.push(newTask);
+        saveTasks();
+
+        // Save button animation
+        btnSaveTask.classList.remove('clicked');
+        void btnSaveTask.offsetWidth;
+        btnSaveTask.classList.add('clicked');
+
+        inputName.value = '';
+        inputSubject.value = '';
+
+        renderTasks();
+        evaluateReminders(false);
+        showToast(`"${name}" berhasil disimpan! ✨`);
+      });
+
+      filterTabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          filterTabs.forEach((t) => t.classList.remove('active'));
+          tab.classList.add('active');
+          currentFilter = tab.dataset.filter;
+          renderTasks();
+        });
+      });
+
+      btnEnableNotif.addEventListener('click', requestNotificationPermission);
+
+      btnTestAlarm.addEventListener('click', () => {
+        playSoftChime(true);
+        showToast(
+          settings.muted
+            ? 'Tes suara diputar (saat ini mode alarm otomatis sedang dibisukan) 🎵'
+            : 'Memutar nada lonceng lembut DeadlineBuddy 🎵✨'
+        );
+      });
+
+      btnToggleMute.addEventListener('click', () => {
+        settings.muted = !settings.muted;
+        if (settings.muted) {
+          stopAlarmSound();
+          showToast('Alarm otomatis dibisukan 🔕');
+        } else {
+          playSoftChime(true);
+          showToast('Alarm otomatis diaktifkan kembali 🔊');
+        }
+        storageSet(SETTINGS_KEY, settings);
+        updateMuteUI();
+      });
+
+      btnDismissBanner.addEventListener('click', () => {
+        const nowMs = Date.now();
+        const inRange = tasks
+          .map((task) => ({ task, status: getStatusInfo(task, nowMs) }))
+          .filter((item) => item.status.isReminderRange)
+          .sort((a, b) => new Date(a.task.deadline).getTime() - new Date(b.task.deadline).getTime());
+
+        bannerDismissedSignature = inRange
+          .map((item) => item.task.id + ':' + item.status.key)
+          .join('|');
+        reminderBanner.classList.remove('visible');
+      });
+
+      btnResetData.addEventListener('click', () => {
+        tasks = createSampleTasks();
+        notifiedMap = {};
+        bannerDismissedSignature = '';
+        saveTasks();
+        storageSet(NOTIFIED_KEY, notifiedMap);
+        renderTasks();
+        evaluateReminders(false);
+        showToast('Data direset ke 2 contoh tugas (H-2 & H-7) 🔄✨');
+      });
+
+      window.addEventListener('resize', resizeConfettiCanvas);
+
+      // Lightweight 1-second tick: updates countdown digits & checks status transitions smoothly
+      let lastRenderedStatuses = '';
+      function tick() {
+        const nowMs = Date.now();
+        const cards = taskListEl.querySelectorAll('.task-card');
+
+        cards.forEach((card) => {
+          const id = card.dataset.taskId;
+          const task = tasks.find((t) => t.id === id);
+          if (!task) return;
+
+          const status = getStatusInfo(task, nowMs);
+          const cd = splitCountdown(status.diffMs);
+          const dEl = card.querySelector('[data-unit="days"]');
+          const hEl = card.querySelector('[data-unit="hours"]');
+          const mEl = card.querySelector('[data-unit="minutes"]');
+          const sEl = card.querySelector('[data-unit="seconds"]');
+
+          if (dEl) dEl.textContent = cd.days;
+          if (hEl) hEl.textContent = cd.hours;
+          if (mEl) mEl.textContent = cd.minutes;
+          if (sEl) sEl.textContent = cd.seconds;
+        });
+
+        const statusSignature = computeAllStatusSignature(nowMs);
+        if (lastRenderedStatuses && lastRenderedStatuses !== statusSignature) {
+          renderTasks();
+          evaluateReminders(false);
+        } else {
+          lastRenderedStatuses = statusSignature;
+        }
+      }
+
+      // Initialize app
+      initData();
+      updateMuteUI();
+      updateNotificationUI();
+      renderTasks();
+      evaluateReminders(false);
+      setInterval(tick, 1000);
+    })();
+  </script>
+</body>
+</html>
