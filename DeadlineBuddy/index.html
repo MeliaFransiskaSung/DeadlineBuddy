@@ -392,7 +392,28 @@
       letter-spacing: -0.02em;
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
+    }
+
+    #btn-theme-toggle {
+      width: 48px;
+      height: 48px;
+      flex: 0 0 48px;
+      justify-content: center;
+      padding: 0;
+      border-radius: 50%;
+      font-size: 1.45rem;
+      background: rgba(255, 255, 255, 0.92);
+      border: 2px solid var(--border-soft);
+      box-shadow: 0 7px 16px -5px rgba(56, 189, 248, 0.38);
+    }
+
+    #btn-theme-toggle #theme-btn-text {
+      display: none;
+    }
+
+    #btn-theme-toggle:hover {
+      transform: translateY(-2px) scale(1.04);
     }
 
     .brand-title p {
@@ -1205,7 +1226,14 @@
             </svg>
           </div>
           <div class="brand-title">
-            <h1>DeadlineBuddy <span aria-hidden="true">☁️✨</span></h1>
+            <h1>
+              DeadlineBuddy
+              <span aria-hidden="true">☁️✨</span>
+              <button type="button" id="btn-theme-toggle" class="btn-tool" aria-label="Ganti mode tampilan">
+                <span id="theme-icon">🌙</span>
+                <span id="theme-btn-text">Mode Malam</span>
+              </button>
+            </h1>
             <p>Penghitung Mundur Deadline Tugas &amp; Ujian khusus pelajar &amp; mahasiswa</p>
           </div>
         </div>
@@ -1235,10 +1263,6 @@
 
         <div class="control-group">
           <span id="notif-status-note" class="notif-status-note">Status pengingat: Menunggu aktivasi</span>
-          <button type="button" id="btn-theme-toggle" class="btn-tool" aria-label="Ganti mode tampilan">
-            <span id="theme-icon">🌙</span>
-            <span id="theme-btn-text">Mode Malam</span>
-          </button>
           <button type="button" id="btn-reset-data" class="btn-tool danger-soft">
             <span>🔄</span>
             <span>Reset Data</span>
