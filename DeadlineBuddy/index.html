@@ -75,10 +75,32 @@
     .cloud-float.c1 { top: 24px; left: 4%; width: 110px; animation-delay: 0s; }
     .cloud-float.c2 { top: 72px; right: 5%; width: 130px; animation-delay: -5s; }
     .cloud-float.c3 { bottom: 40px; left: 8%; width: 96px; animation-delay: -9s; }
+    .cloud-float.mini-cloud {
+      left: -70px;
+      width: 46px;
+      opacity: 0.7;
+      animation: cloudTravel 34s linear infinite;
+    }
+    .cloud-float.mini-cloud.c4 { top: 18%; animation-duration: 38s; animation-delay: -8s; }
+    .cloud-float.mini-cloud.c5 { top: 43%; width: 38px; animation-duration: 29s; animation-delay: -20s; }
+    .cloud-float.mini-cloud.c6 { top: 68%; width: 58px; animation-duration: 44s; animation-delay: -31s; }
+    .cloud-float.mini-cloud.c7 { top: 31%; width: 32px; animation-duration: 26s; animation-delay: -13s; }
+    .cloud-float.mini-cloud.c8 { top: 82%; width: 42px; animation-duration: 36s; animation-delay: -5s; }
 
     @keyframes drift {
       0%, 100% { transform: translateY(0px) translateX(0px); }
       50% { transform: translateY(-8px) translateX(10px); }
+    }
+
+    @keyframes cloudTravel {
+      from { transform: translateX(-20px); }
+      to { transform: translateX(calc(100vw + 160px)); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .mini-cloud {
+        animation-play-state: paused;
+      }
     }
 
     #confetti-canvas {
@@ -997,6 +1019,11 @@
     <svg class="cloud-float c3" viewBox="0 0 120 70" fill="none">
       <path d="M26 58H94C104.5 58 113 49.5 113 39C113 29.4 105.8 21.5 96.5 20.2C93.2 9.7 83.4 2 71.8 2C58.6 2 47.7 11.9 46.1 24.7C44.1 23.9 41.9 23.5 39.6 23.5C30.4 23.5 23 30.9 23 40.1C15.8 41.5 10.5 47.9 10.5 55.5C10.5 56.9 17.4 58 26 58Z" fill="white" />
     </svg>
+    <svg class="cloud-float mini-cloud c4" viewBox="0 0 120 70" fill="none"><path d="M26 58H94C104.5 58 113 49.5 113 39C113 29.4 105.8 21.5 96.5 20.2C93.2 9.7 83.4 2 71.8 2C58.6 2 47.7 11.9 46.1 24.7C44.1 23.9 41.9 23.5 39.6 23.5C30.4 23.5 23 30.9 23 40.1C15.8 41.5 10.5 47.9 10.5 55.5C10.5 56.9 17.4 58 26 58Z" fill="white" /></svg>
+    <svg class="cloud-float mini-cloud c5" viewBox="0 0 120 70" fill="none"><path d="M26 58H94C104.5 58 113 49.5 113 39C113 29.4 105.8 21.5 96.5 20.2C93.2 9.7 83.4 2 71.8 2C58.6 2 47.7 11.9 46.1 24.7C44.1 23.9 41.9 23.5 39.6 23.5C30.4 23.5 23 30.9 23 40.1C15.8 41.5 10.5 47.9 10.5 55.5C10.5 56.9 17.4 58 26 58Z" fill="white" /></svg>
+    <svg class="cloud-float mini-cloud c6" viewBox="0 0 120 70" fill="none"><path d="M26 58H94C104.5 58 113 49.5 113 39C113 29.4 105.8 21.5 96.5 20.2C93.2 9.7 83.4 2 71.8 2C58.6 2 47.7 11.9 46.1 24.7C44.1 23.9 41.9 23.5 39.6 23.5C30.4 23.5 23 30.9 23 40.1C15.8 41.5 10.5 47.9 10.5 55.5C10.5 56.9 17.4 58 26 58Z" fill="white" /></svg>
+    <svg class="cloud-float mini-cloud c7" viewBox="0 0 120 70" fill="none"><path d="M26 58H94C104.5 58 113 49.5 113 39C113 29.4 105.8 21.5 96.5 20.2C93.2 9.7 83.4 2 71.8 2C58.6 2 47.7 11.9 46.1 24.7C44.1 23.9 41.9 23.5 39.6 23.5C30.4 23.5 23 30.9 23 40.1C15.8 41.5 10.5 47.9 10.5 55.5C10.5 56.9 17.4 58 26 58Z" fill="white" /></svg>
+    <svg class="cloud-float mini-cloud c8" viewBox="0 0 120 70" fill="none"><path d="M26 58H94C104.5 58 113 49.5 113 39C113 29.4 105.8 21.5 96.5 20.2C93.2 9.7 83.4 2 71.8 2C58.6 2 47.7 11.9 46.1 24.7C44.1 23.9 41.9 23.5 39.6 23.5C30.4 23.5 23 30.9 23 40.1C15.8 41.5 10.5 47.9 10.5 55.5C10.5 56.9 17.4 58 26 58Z" fill="white" /></svg>
   </div>
 
   <canvas id="confetti-canvas"></canvas>
