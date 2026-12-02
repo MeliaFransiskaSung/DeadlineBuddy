@@ -568,6 +568,28 @@
       border-color: #FDA4AF;
     }
 
+    #alarm-file {
+      display: none;
+    }
+
+    .alarm-file-name {
+      max-width: 180px;
+      overflow: hidden;
+      color: var(--text-soft);
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    #btn-remove-alarm[hidden] {
+      display: none;
+    }
+
+    :root[data-theme="night"] .alarm-file-name {
+      color: var(--text-muted);
+    }
+
     .notif-status-note {
       font-size: 0.8rem;
       color: var(--text-soft);
@@ -1289,8 +1311,17 @@
             <span id="notif-btn-text">Aktifkan Pengingat</span>
           </button>
           <button type="button" id="btn-test-alarm" class="btn-tool">
+            <span>🔔</span>
+            <span>Alarm</span>
+          </button>
+          <input type="file" id="alarm-file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.aac,.webm" />
+          <button type="button" id="btn-pick-alarm" class="btn-tool">
             <span>🎵</span>
-            <span>Tes Suara Alarm</span>
+            <span>Pilih Musik</span>
+          </button>
+          <span id="alarm-file-name" class="alarm-file-name">Musik bawaan</span>
+          <button type="button" id="btn-remove-alarm" class="btn-tool danger-soft" hidden>
+            <span>Hapus Musik</span>
           </button>
           <button type="button" id="btn-toggle-mute" class="btn-tool">
             <span id="mute-icon">🔊</span>
@@ -1408,6 +1439,9 @@
       const STORAGE_KEY = 'deadlinebuddy_tasks_v1';
       const SETTINGS_KEY = 'deadlinebuddy_settings_v1';
       const NOTIFIED_KEY = 'deadlinebuddy_notified_v1';
+      const ALARM_DB_NAME = 'deadlinebuddy_alarm_v1';
+      const ALARM_STORE_NAME = 'audio';
+      const MAX_ALARM_FILE_SIZE = 15 * 1024 * 1024;
 
       const ONE_SECOND = 1000;
       const ONE_MINUTE = 60 * ONE_SECOND;
@@ -1435,6 +1469,10 @@
       const notifBtnText = document.getElementById('notif-btn-text');
       const notifStatusNote = document.getElementById('notif-status-note');
       const btnTestAlarm = document.getElementById('btn-test-alarm');
+      const inputAlarmFile = document.getElementById('alarm-file');
+      const btnPickAlarm = document.getElementById('btn-pick-alarm');
+      const alarmFileName = document.getElementById('alarm-file-name');
+      const btnRemoveAlarm = document.getElementById('btn-remove-alarm');
       const btnToggleMute = document.getElementById('btn-toggle-mute');
       const muteIcon = document.getElementById('mute-icon');
       const muteBtnText = document.getElementById('mute-btn-text');
@@ -1460,6 +1498,11 @@
       let audioCtx = null;
       let activeAlarmNodes = [];
       let toastTimer = null;
+      let alarmDatabasePromise = null;
+      let alarmAudioRecord = null;
+      let alarmAudioObjectUrl = '';
+      const alarmAudio = new Audio();
+      alarmAudio.preload = 'auto';
 
       // Safe localStorage helpers
       function storageGet(key, fallback) {
@@ -1477,6 +1520,98 @@
         } catch (err) {
           // Ignore storage quota / privacy mode errors gracefully
         }
+      }
+
+      function openAlarmDatabase() {
+        if (alarmDatabasePromise) return alarmDatabasePromise;
+        if (!window.indexedDB) {
+          return Promise.reject(new Error('Browser tidak mendukung penyimpanan musik alarm.'));
+        }
+
+        alarmDatabasePromise = new Promise((resolve, reject) => {
+          const request = window.indexedDB.open(ALARM_DB_NAME, 1);
+          request.onupgradeneeded = () => {
+            const database = request.result;
+            if (!database.objectStoreNames.contains(ALARM_STORE_NAME)) {
+              database.createObjectStore(ALARM_STORE_NAME);
+            }
+          };
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error || new Error('Gagal membuka penyimpanan musik alarm.'));
+          request.onblocked = () => reject(new Error('Penyimpanan musik alarm sedang diblokir tab lain.'));
+        }).catch((error) => {
+          alarmDatabasePromise = null;
+          throw error;
+        });
+
+        return alarmDatabasePromise;
+      }
+
+      function saveAlarmFile(file) {
+        return openAlarmDatabase().then((database) => new Promise((resolve, reject) => {
+          const transaction = database.transaction(ALARM_STORE_NAME, 'readwrite');
+          transaction.objectStore(ALARM_STORE_NAME).put({
+            blob: file,
+            name: file.name,
+            type: file.type
+          }, 'custom');
+          transaction.oncomplete = () => resolve();
+          transaction.onerror = () => reject(transaction.error || new Error('Gagal menyimpan musik alarm.'));
+          transaction.onabort = () => reject(transaction.error || new Error('Penyimpanan musik alarm dibatalkan.'));
+        }));
+      }
+
+      function readAlarmFile() {
+        return openAlarmDatabase().then((database) => new Promise((resolve, reject) => {
+          const transaction = database.transaction(ALARM_STORE_NAME, 'readonly');
+          const request = transaction.objectStore(ALARM_STORE_NAME).get('custom');
+          request.onsuccess = () => resolve(request.result || null);
+          request.onerror = () => reject(request.error || new Error('Gagal membaca musik alarm tersimpan.'));
+        }));
+      }
+
+      function deleteAlarmFile() {
+        return openAlarmDatabase().then((database) => new Promise((resolve, reject) => {
+          const transaction = database.transaction(ALARM_STORE_NAME, 'readwrite');
+          transaction.objectStore(ALARM_STORE_NAME).delete('custom');
+          transaction.oncomplete = () => resolve();
+          transaction.onerror = () => reject(transaction.error || new Error('Gagal menghapus musik alarm.'));
+          transaction.onabort = () => reject(transaction.error || new Error('Penghapusan musik alarm dibatalkan.'));
+        }));
+      }
+
+      function installAlarmFile(record) {
+        stopAlarmSound();
+        if (alarmAudioObjectUrl) {
+          URL.revokeObjectURL(alarmAudioObjectUrl);
+          alarmAudioObjectUrl = '';
+        }
+
+        alarmAudioRecord = record;
+        alarmAudio.removeAttribute('src');
+        if (record && record.blob) {
+          alarmAudioObjectUrl = URL.createObjectURL(record.blob);
+          alarmAudio.src = alarmAudioObjectUrl;
+          alarmFileName.textContent = record.name;
+          alarmFileName.title = record.name;
+          btnRemoveAlarm.hidden = false;
+        } else {
+          alarmFileName.textContent = 'Musik bawaan';
+          alarmFileName.title = '';
+          btnRemoveAlarm.hidden = true;
+        }
+        alarmAudio.load();
+      }
+
+      function loadSavedAlarmFile() {
+        return readAlarmFile()
+          .then((record) => {
+            if (record) installAlarmFile(record);
+          })
+          .catch((error) => {
+            console.error('Gagal memuat musik alarm tersimpan.', error);
+            showToast('Musik alarm tersimpan tidak dapat dimuat.');
+          });
       }
 
       function generateId() {
@@ -1614,14 +1749,28 @@
           }
         });
         activeAlarmNodes = [];
+        alarmAudio.pause();
+        if (alarmAudio.src) alarmAudio.currentTime = 0;
       }
 
       function playSoftChime(forcePlay = false) {
         if (settings.muted && !forcePlay) return;
+        stopAlarmSound();
+        if (alarmAudioRecord) {
+          alarmAudio.loop = !forcePlay;
+          alarmAudio.currentTime = 0;
+          const playback = alarmAudio.play();
+          if (playback && typeof playback.catch === 'function') {
+            playback.catch((error) => {
+              console.error('Musik alarm gagal diputar.', error);
+              showToast('Musik tidak dapat diputar. Coba tekan tombol Alarm untuk memulai audio.');
+            });
+          }
+          return;
+        }
+
         const ctx = getAudioContext();
         if (!ctx) return;
-
-        stopAlarmSound();
 
         // Gentle pastel bell arpeggio: C5 - E5 - G5 - C6
         const notes = [523.25, 659.25, 783.99, 1046.5];
@@ -2243,11 +2392,55 @@
 
       btnTestAlarm.addEventListener('click', () => {
         playSoftChime(true);
-        showToast(
-          settings.muted
-            ? 'Tes suara diputar (saat ini mode alarm otomatis sedang dibisukan) 🎵'
-            : 'Memutar nada lonceng lembut DeadlineBuddy 🎵✨'
-        );
+        showToast(alarmAudioRecord
+          ? `Memutar musik alarm: ${alarmAudioRecord.name}`
+          : 'Memutar alarm bawaan DeadlineBuddy 🎵');
+      });
+
+      btnPickAlarm.addEventListener('click', () => {
+        inputAlarmFile.click();
+      });
+
+      inputAlarmFile.addEventListener('change', async () => {
+        const file = inputAlarmFile.files && inputAlarmFile.files[0];
+        inputAlarmFile.value = '';
+        if (!file) return;
+
+        const supportedExtension = /\.(mp3|wav|ogg|m4a|aac|webm|opus)$/i.test(file.name);
+        if (!file.type.startsWith('audio/') && !supportedExtension) {
+          showToast('Pilih file musik berformat audio, seperti MP3, WAV, OGG, atau M4A.');
+          return;
+        }
+        if (file.size === 0 || file.size > MAX_ALARM_FILE_SIZE) {
+          showToast('Ukuran file musik maksimal 15 MB dan tidak boleh kosong.');
+          return;
+        }
+
+        btnPickAlarm.disabled = true;
+        try {
+          await saveAlarmFile(file);
+          installAlarmFile({ blob: file, name: file.name, type: file.type });
+          showToast(`Musik alarm "${file.name}" berhasil disimpan.`);
+        } catch (error) {
+          console.error('Gagal menyimpan musik alarm.', error);
+          showToast(error.message || 'Musik alarm gagal disimpan.');
+        } finally {
+          btnPickAlarm.disabled = false;
+        }
+      });
+
+      btnRemoveAlarm.addEventListener('click', async () => {
+        btnRemoveAlarm.disabled = true;
+        try {
+          await deleteAlarmFile();
+          installAlarmFile(null);
+          showToast('Musik kustom dihapus. Alarm bawaan akan digunakan.');
+        } catch (error) {
+          console.error('Gagal menghapus musik alarm.', error);
+          showToast(error.message || 'Musik alarm gagal dihapus.');
+        } finally {
+          btnRemoveAlarm.disabled = false;
+        }
       });
 
       btnToggleMute.addEventListener('click', () => {
@@ -2334,6 +2527,7 @@
       applyTheme();
       updateMuteUI();
       updateNotificationUI();
+      loadSavedAlarmFile();
       renderTasks();
       evaluateReminders(false);
       setInterval(tick, 1000);
